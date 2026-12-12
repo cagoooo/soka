@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useBooking } from '../contexts/BookingContext';
+import { useBooking } from '../contexts/useBooking';
 import { motion, AnimatePresence } from 'framer-motion';
 import { addAdminLog } from '../services/adminLogService';
 

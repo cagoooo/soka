@@ -1,6 +1,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { AuthWrapper } from './components/AuthWrapper';
-import { BookingProvider, useBooking } from './contexts/BookingContext';
+import { BookingProvider } from './contexts/BookingContext';
+import { useBooking } from './contexts/useBooking';
 import { db } from './firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import toast, { Toaster } from 'react-hot-toast';
@@ -17,8 +18,8 @@ import './index.css';
 
 // Lazy load heavy components with retry logic for 404 chunk errors
 import { lazyRetry } from './utils/lazyImport';
-const AdminDashboard = lazyRetry(() => import('./components/AdminDashboard').then(module => ({ default: module.AdminDashboard })), 'AdminDashboard');
-const TicketView = lazyRetry(() => import('./components/TicketView').then(module => ({ default: module.TicketView })), 'TicketView');
+const AdminDashboard = lazyRetry(async () => ({ default: (await import('./components/AdminDashboard')).AdminDashboard }), 'AdminDashboard');
+const TicketView = lazyRetry(async () => ({ default: (await import('./components/TicketView')).TicketView }), 'TicketView');
 
 import { LoadingScreen } from './components/LoadingScreen';
 
@@ -161,9 +162,9 @@ const MainContent = () => {
       setShowForm(false);
 
       toast.success('報名成功！您的場次已保留。', { id: loadingToast, duration: 5000 });
-    } catch (e: any) {
+    } catch (e) {
       console.error(e);
-      toast.error(`報名失敗: ${e.message}`, { id: loadingToast, duration: 5000 });
+      toast.error(`報名失敗: ${e instanceof Error ? e.message : String(e)}`, { id: loadingToast, duration: 5000 });
     } finally {
       setSubmitting(false);
       setPendingUserDetails(null);

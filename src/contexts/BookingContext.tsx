@@ -1,15 +1,8 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { BookingContext } from './useBooking';
 import type { BookingState, SessionType } from '../types';
 
-interface BookingContextType {
-    selection: BookingState;
-    selectSession: (id: string, type: SessionType) => void;
-    isValid: boolean;
-    isAdmin: boolean;
-    login: (password: string) => boolean;
-}
 
-const BookingContext = createContext<BookingContextType | undefined>(undefined);
 
 export const BookingProvider = ({ children }: { children: ReactNode }) => {
     const [selection, setSelection] = useState<BookingState>({
@@ -70,10 +63,4 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
             {children}
         </BookingContext.Provider>
     );
-};
-
-export const useBooking = () => {
-    const context = useContext(BookingContext);
-    if (!context) throw new Error('useBooking must be used within BookingProvider');
-    return context;
 };

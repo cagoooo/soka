@@ -23,7 +23,7 @@ describe('bookingService', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         // Reset auth state
-        (auth as any).currentUser = null;
+        Object.defineProperty(auth, 'currentUser', { value: null, writable: true, configurable: true });
     });
 
     it('should throw error if user is not logged in', async () => {
@@ -37,13 +37,13 @@ describe('bookingService', () => {
 
     it('should proceed if user is logged in (Mock Transaction)', async () => {
         // Set logged in user
-        (auth as any).currentUser = { uid: 'test-user-123' };
+        Object.defineProperty(auth, 'currentUser', { value: { uid: 'test-user-123' }, writable: true, configurable: true });
 
         const { runTransaction } = await import('firebase/firestore');
 
         // Mock transaction implementation to just return success
         // In a real integration test, we would simulate the transaction steps
-        (runTransaction as any).mockResolvedValue(null);
+        vi.mocked(runTransaction).mockResolvedValue(null);
 
         const selection = { selectedA: '2F_A', selectedB: null, selectedC: null, selectedD: null };
         const userDetails = { name: 'Test User' };
@@ -55,7 +55,7 @@ describe('bookingService', () => {
 
         try {
             await submitBooking(selection, userDetails);
-        } catch (e: any) {
+        } catch {
             // Our mock returns null/void, so the function might hit the 
             // "Unexpected booking failure" if it loops or returns undefined.
             // But we specifically want to verify it CALLED runTransaction

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useBooking } from '../contexts/BookingContext';
+import { useBooking } from '../contexts/useBooking';
 import { useSlots } from '../hooks/useSlots';
 import type { SessionType } from '../types';
 import { SeedButton as InjectSeedButton } from './SeedButton';
@@ -24,8 +24,9 @@ export const SessionSelection = ({ disabled = false, bookedSlotIds }: SessionSel
     // Smart Suggestion Logic (Debounced to strictly once per unique pair)
     const lastToastKey = useRef<string | null>(null);
 
+    const { selectedA, selectedB } = selection;
+
     useEffect(() => {
-        const { selectedA, selectedB } = selection;
         // Only trigger if both A and B are selected
         if (!selectedA || !selectedB) return;
 
@@ -91,7 +92,7 @@ export const SessionSelection = ({ disabled = false, bookedSlotIds }: SessionSel
             lastToastKey.current = currentKey;
         }
 
-    }, [selection.selectedA, selection.selectedB]);
+    }, [selectedA, selectedB]);
 
     // Smart UX: Check for group conflicts
     const handleSlotClick = (id: string, type: SessionType) => {
