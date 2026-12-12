@@ -6,20 +6,20 @@ import { isOwnRegistration } from './ownCache';
  * This handles the "ChunkLoadError" or "Failed to fetch dynamically imported module" errors
  * that happen when a new version is deployed and the user is still on an old session.
  */
-export const lazyRetry = <T extends ComponentType<any>>(
-    factory: () => Promise<{ default: T }>,
+export const lazyRetry = <P extends object>(
+    factory: () => Promise<{ default: ComponentType<P> }>,
     name: string = 'Component'
-): LazyExoticComponent<T> => {
+): LazyExoticComponent<ComponentType<P>> => {
     return lazy(async () => {
         try {
             return await factory();
-        } catch (error: any) {
+        } catch (error) {
             console.error(`Lazy loading failed for ${name}:`, error);
 
             // Check if it's a chunk load error or similar 404 network error
-            const isChunkError = error.message?.includes('Failed to fetch') ||
-                error.message?.includes('ChunkLoadError') ||
-                error.name === 'ChunkLoadError';
+            const isChunkError = error instanceof Error && (error.message.includes('Failed to fetch') ||
+                error.message.includes('ChunkLoadError') ||
+                error.name === 'ChunkLoadError');
 
             // Check if we already retried to prevent infinite loops
             const hasRetried = window.sessionStorage.getItem(`retry-${name}`);

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 
@@ -40,8 +40,7 @@ const DEFAULT_CONFIG: RegistrationConfig = {
 /**
  * 計算倒數時間
  */
-const calculateCountdown = (targetTime: Date): RegistrationCountdown | null => {
-    const now = new Date();
+const calculateCountdown = (targetTime: Date, now: Date): RegistrationCountdown | null => {
     const diff = targetTime.getTime() - now.getTime();
 
     if (diff <= 0) return null;
@@ -82,34 +81,16 @@ const calculateStatus = (
  */
 export const useRegistrationStatus = (): RegistrationStatus => {
     const [config, setConfig] = useState<RegistrationConfig | null>(null);
-    const [status, setStatus] = useState<RegistrationStatusType>('loading');
-    const [countdown, setCountdown] = useState<RegistrationCountdown | null>(null);
+    const [now, setNow] = useState(() => new Date());
     const [error, setError] = useState<string | null>(null);
 
-    // 計算狀態與倒數
-    const updateStatus = useCallback(() => {
-        if (!config) return;
-
-        const now = new Date();
-        const newStatus = calculateStatus(config, now);
-        setStatus(newStatus);
-
-        // 只有在「未開放」狀態才顯示倒數
-        if (newStatus === 'before') {
-            const openTime = new Date(config.registrationOpenTime);
-            setCountdown(calculateCountdown(openTime));
-        } else {
-            setCountdown(null);
-        }
-    }, [config]);
-
-    // 監聽 Firestore 設定變更
     useEffect(() => {
         const configRef = doc(db, 'system', 'registrationConfig');
 
         const unsubscribe = onSnapshot(
             configRef,
             (snapshot) => {
+                setNow(new Date());
                 if (snapshot.exists()) {
                     const data = snapshot.data() as RegistrationConfig;
                     setConfig(data);
@@ -121,6 +102,7 @@ export const useRegistrationStatus = (): RegistrationStatus => {
                 }
             },
             (err) => {
+                setNow(new Date());
                 console.error('Failed to fetch registration config:', err);
                 setError('無法載入系統設定');
                 // 使用預設設定作為 fallback
@@ -134,15 +116,14 @@ export const useRegistrationStatus = (): RegistrationStatus => {
     // 每秒更新狀態（用於倒數計時）
     useEffect(() => {
         if (!config) return;
-
-        // 立即更新一次
-        updateStatus();
-
-        // 設定每秒更新
-        const interval = setInterval(updateStatus, 1000);
-
+        const interval = setInterval(() => setNow(new Date()), 1000);
         return () => clearInterval(interval);
-    }, [config, updateStatus]);
+    }, [config]);
+
+    const status = config ? calculateStatus(config, now) : 'loading';
+    const countdown = config && status === 'before'
+        ? calculateCountdown(new Date(config.registrationOpenTime), now)
+        : null;
 
     return {
         status,

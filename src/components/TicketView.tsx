@@ -91,7 +91,7 @@ export const TicketView = ({ bookingId, userDetails, selectedSlotIds, onClose }:
                         text: `我已經報名參加 2026 創價教育展！\n活動網站: ${window.location.origin}/soka/`,
                         url: `${window.location.origin}/soka/`
                     });
-                } catch (e) {
+                } catch {
                     // Share cancelled or failed
                 }
             } else {

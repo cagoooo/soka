@@ -1,4 +1,4 @@
-import { runTransaction, doc, collection, serverTimestamp } from 'firebase/firestore';
+import { runTransaction, doc, collection, serverTimestamp, type Timestamp } from 'firebase/firestore';
 import { db, auth } from '../firebase';
 import type { BookingState } from '../types';
 
@@ -66,11 +66,11 @@ export const submitBooking = async (selection: BookingState, userDetails: UserDe
 
             return bookingRef.id; // Success!
 
-        } catch (error: any) {
+        } catch (error) {
             console.warn(`Booking attempt ${attempt + 1} failed:`, error);
 
             // If it's a specific logic error (like "Full"), throw immediately, don't retry.
-            if (error.message && error.message.includes('已額滿')) {
+            if (error instanceof Error && error.message.includes('已額滿')) {
                 throw error;
             }
 
@@ -95,7 +95,7 @@ export interface BookingRecord {
     studentId?: string; // Optional for compatibility with old records
     department?: string; // Optional for compatibility with old records
     slots: string[];
-    timestamp: any;
+    timestamp: Timestamp | null;
     status: 'confirmed' | 'cancelled';
 }
 // We might want to include expanded slot details later, but for now IDs are stored
