@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getAllBookings, subscribeToBookings, type BookingRecord } from '../services/bookingService';
 import { SeedButton } from './SeedButton';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import { format } from 'date-fns';
 import { addAdminLog } from '../services/adminLogService';
 import { SecurityDashboard } from './SecurityDashboard';
@@ -59,13 +59,20 @@ export const AdminDashboard = () => {
     })).sort((a, b) => a.name.localeCompare(b.name)); // Sort by ID ascending (2F -> 6F)
 
     // 2. Excel Export Logic (Advanced Multi-Sheet)
-    const handleExport = () => {
+    const handleExport = async () => {
         if (bookings.length === 0) {
             alert("目前沒有報名資料可匯出");
             return;
         }
 
-        const wb = XLSX.utils.book_new();
+        const wb = new ExcelJS.Workbook();
+        const appendObjectsSheet = (sheetName: string, rows: Record<string, string | number>[]) => {
+            const ws = wb.addWorksheet(sheetName);
+            if (rows.length === 0) return;
+            const headers = Object.keys(rows[0]);
+            ws.addRow(headers);
+            rows.forEach((row) => ws.addRow(headers.map((h) => row[h] ?? '')));
+        };
 
         // Helper to format a booking for Excel
         const formatBooking = (b: BookingRecord) => {
@@ -94,8 +101,7 @@ export const AdminDashboard = () => {
 
         // --- Sheet 1: Master List (總覽) ---
         const masterData = sortedBookings.map(formatBooking);
-        const wsMaster = XLSX.utils.json_to_sheet(masterData);
-        XLSX.utils.book_append_sheet(wb, wsMaster, "總覽 (Master)");
+        appendObjectsSheet("總覽 (Master)", masterData);
 
         // --- Sheet 2~N: Individual Slot Lists (各場次分流) ---
         // 1. Identify all unique active slots present in current bookings
@@ -111,15 +117,23 @@ export const AdminDashboard = () => {
                 .map(formatBooking);
 
             if (slotBookings.length > 0) {
-                const wsSlot = XLSX.utils.json_to_sheet(slotBookings);
                 // Sheet name limit is 31 chars, slotIds like '6F_A' are safe
-                XLSX.utils.book_append_sheet(wb, wsSlot, slotId);
+                appendObjectsSheet(slotId, slotBookings);
             }
         });
 
         // Write file
         try {
-            XLSX.writeFile(wb, `Soka_Expo_Bookings_${format(new Date(), 'yyyyMMdd_HHmm')}.xlsx`);
+            const buffer = await wb.xlsx.writeBuffer();
+            const blob = new Blob([buffer], {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Soka_Expo_Bookings_${format(new Date(), 'yyyyMMdd_HHmm')}.xlsx`;
+            a.click();
+            URL.revokeObjectURL(url);
             addAdminLog('EXPORT_EXCEL', 'SUCCESS', `匯出 Excel 報表，共 ${bookings.length} 筆資料`);
         } catch (error) {
             console.error("Export failed:", error);

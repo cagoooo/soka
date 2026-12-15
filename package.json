@@ -23,7 +23,7 @@
     "react-router-dom": "^7.18.3",
     "recharts": "^3.7.0",
     "vite-plugin-pwa": "^1.2.0",
-    "xlsx": "^0.18.5"
+    "exceljs": "^4.4.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
@@ -45,6 +45,7 @@
     "vitest": "^4.0.18"
   },
   "overrides": {
-    "@grpc/grpc-js": "^1.14.7"
+    "@grpc/grpc-js": "^1.14.7",
+    "unzipper": "^0.12.5"
   }
 }
